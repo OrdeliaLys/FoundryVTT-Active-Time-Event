@@ -1,0 +1,25 @@
+{
+  "id": "ordelia-ate",
+  "title": "Ordy's Active Time Events",
+  "description": "Final Fantasy XIV-style Active Time Events: the GM pops a quick-time prompt on players' screens - click before time runs out, or mash to hold back a draining gauge. Type /ate to open the GM window.",
+  "version": "0.1.0",
+  "authors": [
+    {
+      "name": "Ordelia"
+    }
+  ],
+  "compatibility": {
+    "minimum": "12",
+    "verified": "14"
+  },
+  "esmodules": [
+    "scripts/ate.js"
+  ],
+  "styles": [
+    "styles/ate.css"
+  ],
+  "socket": true,
+  "url": "https://github.com/OrdeliaLys/FoundryVTT-Active-Time-Event",
+  "manifest": "https://raw.githubusercontent.com/OrdeliaLys/FoundryVTT-Active-Time-Event/main/module.json",
+  "download": "https://raw.githubusercontent.com/OrdeliaLys/FoundryVTT-Active-Time-Event/main/module.zip"
+}

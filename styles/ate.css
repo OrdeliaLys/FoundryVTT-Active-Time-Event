@@ -1,0 +1,284 @@
+/* ==========================================================================
+   Ordy's Active Time Events - styles
+   Colours are variables at the top so they're easy to change.
+   ========================================================================== */
+
+:root {
+  --ate-bg: rgba(12, 18, 34, 0.92);
+  --ate-border: #c9a85a;          /* gold trim */
+  --ate-border-dim: #6b5a32;
+  --ate-text: #f3ecd8;
+  --ate-accent: #6fc3ff;          /* blue glow */
+  --ate-gauge: linear-gradient(90deg, #3a8fd9, #8fd8ff);
+  --ate-gauge-fill-goal: linear-gradient(90deg, #d9a43a, #ffe08f);
+  --ate-danger: #ff5a4f;
+  --ate-success: #7fe08a;
+  --ate-fail: #ff6b6b;
+  --ate-font: "Signika", "Segoe UI", sans-serif;
+}
+
+
+/* ---- The player's prompt ---- */
+
+#ordelia-ate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;            /* the map stays visible, only the box takes clicks */
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35), transparent 70%);
+  animation: ate-fade-in 0.2s ease-out;
+  font-family: var(--ate-font);
+}
+
+#ordelia-ate-overlay.ate-closing {
+  animation: ate-fade-out 0.3s ease-in forwards;
+}
+
+#ordelia-ate-overlay .ate-box {
+  pointer-events: auto;
+  min-width: 340px;
+  max-width: 520px;
+  padding: 14px 22px 16px;
+  background: var(--ate-bg);
+  border: 2px solid var(--ate-border);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--ate-border-dim) inset, 0 0 24px rgba(111, 195, 255, 0.35), 0 8px 30px rgba(0, 0, 0, 0.6);
+  color: var(--ate-text);
+  text-align: center;
+  animation: ate-pop-in 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+#ordelia-ate-overlay .ate-header {
+  font-size: 12px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--ate-border);
+  margin-bottom: 4px;
+}
+
+#ordelia-ate-overlay .ate-prompt {
+  font-size: 26px;
+  font-weight: bold;
+  text-shadow: 0 0 8px rgba(111, 195, 255, 0.6), 0 2px 2px #000;
+  margin-bottom: 12px;
+}
+
+/* The big button */
+#ordelia-ate-overlay .ate-button {
+  display: block;
+  margin: 0 auto 6px;
+  width: 160px;
+  height: 56px;
+  font-size: 22px;
+  font-weight: bold;
+  font-family: var(--ate-font);
+  color: #fff;
+  background: radial-gradient(circle at 50% 35%, #4fb3ff, #1b5c9e);
+  border: 2px solid #bfe6ff;
+  border-radius: 28px;
+  cursor: pointer;
+  box-shadow: 0 0 14px var(--ate-accent);
+  animation: ate-pulse 0.9s ease-in-out infinite;
+  user-select: none;
+  touch-action: manipulation;      /* no double-tap zoom on phones/tablets */
+}
+
+#ordelia-ate-overlay .ate-button:disabled {
+  animation: none;
+  opacity: 0.6;
+  cursor: default;
+}
+
+#ordelia-ate-overlay .ate-button.ate-bump {
+  animation: ate-bump 0.12s ease-out;
+}
+
+#ordelia-ate-overlay .ate-keyhint {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-bottom: 10px;
+}
+
+/* The mash gauge */
+#ordelia-ate-overlay .ate-gauge {
+  height: 18px;
+  margin: 0 0 14px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--ate-border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+#ordelia-ate-overlay .ate-gauge-fill {
+  height: 100%;
+  width: 50%;
+  background: var(--ate-gauge);
+  box-shadow: 0 0 10px var(--ate-accent);
+}
+
+#ordelia-ate-overlay .ate-goal-fill .ate-gauge-fill {
+  width: 0%;
+  background: var(--ate-gauge-fill-goal);
+}
+
+#ordelia-ate-overlay.ate-danger .ate-gauge-fill {
+  background: var(--ate-danger);
+  box-shadow: 0 0 12px var(--ate-danger);
+}
+
+#ordelia-ate-overlay.ate-danger .ate-box {
+  animation: ate-shake 0.25s linear infinite;
+}
+
+/* The time-left bar along the bottom */
+#ordelia-ate-overlay .ate-timer {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+#ordelia-ate-overlay .ate-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--ate-border);
+}
+
+/* Result flash */
+#ordelia-ate-overlay.ate-success .ate-box {
+  border-color: var(--ate-success);
+  box-shadow: 0 0 30px var(--ate-success);
+  animation: none;
+}
+#ordelia-ate-overlay.ate-success .ate-prompt { color: var(--ate-success); }
+
+#ordelia-ate-overlay.ate-fail .ate-box {
+  border-color: var(--ate-fail);
+  box-shadow: 0 0 30px var(--ate-fail);
+  animation: none;
+}
+#ordelia-ate-overlay.ate-fail .ate-prompt { color: var(--ate-fail); }
+
+@keyframes ate-fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ate-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ate-pop-in   { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ate-pulse    { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes ate-bump     { from { transform: scale(0.9); } to { transform: scale(1); } }
+@keyframes ate-shake    {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+
+
+/* ---- Chat card ---- */
+
+.ate-chat {
+  border: 1px solid var(--ate-border);
+  border-radius: 6px;
+  background: var(--ate-bg);
+  color: var(--ate-text);
+  padding: 6px 10px;
+}
+.ate-chat-header {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ate-border);
+}
+.ate-chat-title { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+.ate-chat ul { list-style: none; margin: 0; padding: 0; }
+.ate-chat li { margin: 2px 0; }
+.ate-chat .ate-result-success span { color: var(--ate-success); }
+.ate-chat .ate-result-fail span { color: var(--ate-fail); }
+.ate-chat .ate-result-none { opacity: 0.6; }
+
+
+/* ---- GM window ---- */
+
+#ordelia-ate-panel {
+  position: fixed;
+  z-index: 10001;
+  width: 340px;
+  background: var(--ate-bg);
+  border: 2px solid var(--ate-border);
+  border-radius: 8px;
+  color: var(--ate-text);
+  font-family: var(--ate-font);
+  font-size: 13px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  box-sizing: border-box;
+}
+#ordelia-ate-panel *, #ordelia-ate-overlay * { box-sizing: border-box; }
+#ordelia-ate-panel[hidden] { display: none; }
+
+#ordelia-ate-panel .oap-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  cursor: move;
+  border-bottom: 1px solid var(--ate-border-dim);
+  color: var(--ate-border);
+  font-weight: bold;
+  letter-spacing: 0.08em;
+}
+
+#ordelia-ate-panel .oap-body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+#ordelia-ate-panel .oap-row { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 6px; }
+#ordelia-ate-panel .oap-row[hidden] { display: none; }
+#ordelia-ate-panel .oap-label { opacity: 0.8; font-size: 12px; }
+
+#ordelia-ate-panel .oap-input {
+  box-sizing: border-box;
+  width: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--ate-text);
+  border: 1px solid var(--ate-border-dim);
+  border-radius: 4px;
+  padding: 3px 6px;
+  height: 26px;
+}
+#ordelia-ate-panel .oap-input option { background: #141c30; color: var(--ate-text); }
+#ordelia-ate-panel .oap-number { width: 80px; }
+
+#ordelia-ate-panel button {
+  background: rgba(201, 168, 90, 0.15);
+  color: var(--ate-text);
+  border: 1px solid var(--ate-border-dim);
+  border-radius: 4px;
+  padding: 3px 8px;
+  line-height: 1.4;
+  cursor: pointer;
+  width: auto;
+}
+#ordelia-ate-panel button:hover { border-color: var(--ate-border); background: rgba(201, 168, 90, 0.3); }
+#ordelia-ate-panel .oap-close { border: none; background: none; font-size: 16px; padding: 0 4px; }
+#ordelia-ate-panel .oap-start { background: #1b5c9e; border-color: #8fd0ff; font-weight: bold; }
+
+#ordelia-ate-panel .oap-players { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+#ordelia-ate-panel .oap-player { display: flex; align-items: center; gap: 4px; }
+#ordelia-ate-panel .oap-player input { margin: 0; }
+#ordelia-ate-panel .oap-empty { opacity: 0.6; font-style: italic; }
+#ordelia-ate-panel .oap-player-tools,
+#ordelia-ate-panel .oap-actions { display: flex; gap: 6px; }
+#ordelia-ate-panel .oap-actions { margin-top: 4px; }
+#ordelia-ate-panel .oap-actions button { flex: 1; }
+#ordelia-ate-panel .oap-small { font-size: 11px; }
+
+#ordelia-ate-panel .oap-status {
+  border-top: 1px solid var(--ate-border-dim);
+  padding-top: 6px;
+  opacity: 0.9;
+}
+#ordelia-ate-panel .oap-status-title { font-weight: bold; margin-bottom: 2px; }
+#ordelia-ate-panel .oap-results { list-style: none; margin: 0; padding: 0; }
+#ordelia-ate-panel .oap-results li { display: flex; gap: 6px; }
+#ordelia-ate-panel .oap-mark { width: 14px; text-align: center; }
+#ordelia-ate-panel .oap-success .oap-mark { color: var(--ate-success); }
+#ordelia-ate-panel .oap-fail .oap-mark { color: var(--ate-fail); }
+#ordelia-ate-panel .oap-none,
+#ordelia-ate-panel .oap-waiting { opacity: 0.6; }

@@ -1,0 +1,94 @@
+# Ordy's Active Time Events
+
+A FoundryVTT module for Final Fantasy XIV-style Active Time Events. The GM pops a quick-time prompt onto players' screens during a cutscene or a big moment in a fight. It works with any game system.
+
+- **Click**: one big button. Press it (or Space / Enter) before the timer runs out.
+- **Mash (survive)**: a gauge drains on its own. Mash to keep it from emptying until the timer ends.
+- **Mash (fill)**: fill the gauge to the top before the timer ends.
+
+Each player's own browser runs the timer, so lag can't make anyone fail. Results are posted to chat and sent back to macros, so you can act on them (damage, conditions, and so on).
+
+## Install
+
+Paste this manifest link into Foundry's "Install Module" box (or the Forge Bazaar's "Install From Manifest"):
+
+```
+https://raw.githubusercontent.com/OrdeliaLys/FoundryVTT-Active-Time-Event/main/module.json
+```
+
+## The GM window
+
+You can open it in any of these ways:
+
+- type `/ate` in chat
+- click the lightning bolt in the token tools on the left
+- run a macro: `game.modules.get("ordelia-ate").api.toggle();`
+- assign a hotkey under Configure Controls
+
+Pick the kind of event, type a prompt, set the seconds and (for mash) the difficulty, choose players, then press **Start**. Leave every box unticked to send it to all connected players. **Selected tokens** ticks the owners of the tokens you have selected. **Try it** shows the prompt on your screen only. **Stop** closes it everywhere.
+
+The bottom of the window shows who has answered, then the results.
+
+## Chat commands (GM only)
+
+| Type in chat | What happens |
+|---|---|
+| `/ate` | Opens the GM window |
+| `/ate click 4 Dodge the debris!` | Click event, 4 seconds |
+| `/ate mash 8 Hold the door!` | Mash event (survive), 8 seconds |
+| `/ate fill 6 Break free!` | Mash event (fill), 6 seconds |
+| `/ate stop` | Closes the prompt on every screen |
+
+The seconds and the prompt are optional.
+
+## Macros
+
+`start` returns everyone's results, so a macro can react to them:
+
+```js
+const ate = game.modules.get("ordelia-ate").api;
+
+const results = await ate.start({
+  mode: "mash",           // "click" or "mash"
+  goal: "survive",        // mash only: "survive" or "fill"
+  prompt: "Hold the door!",
+  duration: 8,            // seconds
+  difficulty: "normal",   // "easy", "normal" or "hard"
+  players: []             // user ids; empty = every connected player
+});
+
+for (const r of results) {
+  // r = { userId, name, responded, success, score }
+  if (!r.success) ChatMessage.create({ content: `${r.name} gets knocked back!` });
+}
+```
+
+Other functions: `ate.test({...})` (your screen only), `ate.stop()`, `ate.open()`, `ate.close()`, `ate.toggle()`.
+
+## Settings
+
+**World (GM):** default time limit, default mash difficulty, where results are posted (everyone / whisper to GM / off), start sound.
+
+**Per player:**
+- **Hold instead of mash**: holding Space or the button counts as steady mashing. It's easier on the hands.
+- **Event sound volume**
+
+## Difficulty
+
+| | Gauge drain per second | Each press adds | Presses/sec to hold steady |
+|---|---|---|---|
+| Easy | 18% | 6% | 3 |
+| Normal | 25% | 5% | 5 |
+| Hard | 35% | 5% | 7 |
+
+Survive starts the gauge at 50%. Fill starts it empty and drains at half speed. To change the numbers, edit `DIFFICULTIES` at the top of `scripts/overlay.js`.
+
+## Updating the zip
+
+Foundry installs from `module.zip`. After changing any file, rebuild it from the repo folder:
+
+```
+zip -r module.zip module.json scripts styles
+```
+
+Raise `version` in `module.json` so Foundry notices the update.
