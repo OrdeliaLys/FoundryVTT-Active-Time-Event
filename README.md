@@ -7,6 +7,7 @@ The prompt follows FFXIV's layout: a round button, the event's title over a red 
 - **Click**: one big button. Press it (or Space / Enter) before the timer runs out.
 - **Mash (survive)**: a gauge drains on its own. Mash to keep it from emptying until the timer ends.
 - **Mash (fill)**: fill the gauge to the top before the timer ends.
+- **Mash (struggle)**: a desperate struggle. The gauge starts at 70%, and the pull grows steadily. It peaks for the last 20% of the time, when the screen edges pulse red and the prompt says "Hold on!". Survive by keeping the gauge above empty until time runs out.
 
 Each player's own browser runs the timer, so lag can't make anyone fail. Results are posted to chat and sent back to macros, so you can act on them (damage, conditions, and so on).
 
@@ -39,6 +40,7 @@ The bottom of the window shows who has answered, then the results.
 | `/ate click 4 Dodge the debris!` | Click event, 4 seconds |
 | `/ate mash 8 Hold the door!` | Mash event (survive), 8 seconds |
 | `/ate fill 6 Break free!` | Mash event (fill), 6 seconds |
+| `/ate struggle 12 Hold on!` | Mash event (struggle), 12 seconds |
 | `/ate stop` | Closes the prompt on every screen |
 
 The seconds and the prompt are optional.
@@ -88,9 +90,9 @@ Other functions: `ate.test({...})` (your screen only), `ate.stop()`, `ate.open()
 | Very Hard | 45% | 5% | 9 |
 | Extreme | 55% | 5% | 11 |
 
-With the presets, Survive starts the gauge at 50%, and Fill starts it empty and drains at half speed.
+With the presets, Survive starts the gauge at 50%, and Fill starts it empty and drains at half speed. Struggle starts at 70%, with the pull at 0.6× the preset's drain, rising to 1.6× by the last 20% (Normal: 3 presses/sec rising to 8).
 
-**Custom** (in the GM window's Difficulty list) lets you set the exact numbers: drain per second, how much each press adds, and where the gauge starts. They're used exactly as given in both Survive and Fill. The window shows how many presses a second that works out to. From a macro:
+**Custom** (in the GM window's Difficulty list) lets you set the exact numbers: drain per second, how much each press adds, and where the gauge starts. For Struggle there's also **Peak/s**, the drain during the last 20%; the drain climbs from Drain/s up to it. They're used exactly as given in both Survive and Fill. The window shows how many presses a second that works out to. From a macro:
 
 ```js
 ate.start({ mode: "mash", difficulty: "custom", drain: 30, gain: 4, start: 70 });

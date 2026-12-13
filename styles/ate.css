@@ -50,6 +50,7 @@
 #ordelia-ate-overlay.ate-closing { animation: ate-fade-out 0.3s ease-in forwards; }
 
 #ordelia-ate-overlay .ate-widget {
+  position: relative;              /* stays above the red edge pulse */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -186,6 +187,30 @@
   animation: ate-banner var(--ate-warning-ms, 1500ms) ease-out forwards;
 }
 
+/* ---- Struggle: shakes harder as the pull builds, then the last stand ---- */
+#ordelia-ate-overlay.ate-goal-struggle .ate-widget {
+  animation: ate-strain 0.09s linear infinite;
+}
+#ordelia-ate-overlay.ate-goal-struggle.ate-ready .ate-widget,
+#ordelia-ate-overlay.ate-goal-struggle.ate-success .ate-widget,
+#ordelia-ate-overlay.ate-goal-struggle.ate-fail .ate-widget { animation: none; }
+
+/* Red pulse around the screen edges during the last stand */
+#ordelia-ate-overlay.ate-laststand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(160, 0, 0, 0.55) 100%);
+  animation: ate-vignette 0.7s ease-in-out infinite;
+}
+#ordelia-ate-overlay.ate-laststand .ate-instruction {
+  color: #ffd9d0;
+  font-size: 26px;
+  letter-spacing: 0.05em;
+  animation: ate-throb 0.35s ease-in-out infinite;
+}
+#ordelia-ate-overlay.ate-laststand .ate-bar { border-color: var(--ate-critical); }
+
 /* ---- Urgency: the timer turns red and pulses ---- */
 #ordelia-ate-overlay.ate-critical .ate-countdown {
   -webkit-text-stroke-color: var(--ate-critical);
@@ -212,6 +237,15 @@
   80%  { opacity: 1; }
   100% { opacity: 0; }
 }
+@keyframes ate-strain {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(calc(var(--ate-strain, 0) * 2px), calc(var(--ate-strain, 0) * -1px)); }
+  50%  { transform: translate(calc(var(--ate-strain, 0) * -2px), calc(var(--ate-strain, 0) * 1px)); }
+  75%  { transform: translate(calc(var(--ate-strain, 0) * 1px), calc(var(--ate-strain, 0) * 2px)); }
+  100% { transform: translate(0, 0); }
+}
+#ordelia-ate-overlay.ate-laststand { --ate-strain: 1.8 !important; }
+@keyframes ate-vignette { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 @keyframes ate-bar-flash  { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.6); } }
 
 
@@ -285,6 +319,8 @@
 #ordelia-ate-panel .oap-input option { background: #10176c; color: var(--ate-text); }
 #ordelia-ate-panel .oap-number { width: 80px; }
 #ordelia-ate-panel .oap-custom { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-left: 76px; }
+#ordelia-ate-panel .oap-custom.oap-four { grid-template-columns: repeat(4, 1fr); }
+#ordelia-ate-panel .oap-custom-field[hidden] { display: none; }
 #ordelia-ate-panel .oap-custom[hidden], #ordelia-ate-panel .oap-hint[hidden] { display: none; }
 #ordelia-ate-panel .oap-custom-field { display: flex; flex-direction: column; gap: 2px; font-size: 11px; opacity: 0.9; }
 #ordelia-ate-panel .oap-tiny { height: 24px; padding: 2px 4px; }

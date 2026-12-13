@@ -17,13 +17,14 @@
      /ate click 4 Dodge the debris!    -> click prompt, 4 seconds
      /ate mash 8 Hold the door!        -> mash prompt (survive), 8 seconds
      /ate fill 6 Break free!           -> mash prompt (fill the gauge), 6 seconds
+     /ate struggle 12 Hold on!         -> mash prompt that gets harder, 12 seconds
      /ate stop                         -> closes any prompt on everyone's screen
 
    From a macro (the results come back, so you can act on them):
      const ate = game.modules.get("ordelia-ate").api;
      const results = await ate.start({
        mode: "mash",            // "click" or "mash"
-       goal: "survive",         // mash only: "survive" or "fill"
+       goal: "survive",         // mash only: "survive", "fill" or "struggle"
        prompt: "Hold the door!",
        duration: 8,             // seconds
        difficulty: "normal",    // veryEasy, easy, normal, hard, veryHard, extreme or custom
@@ -31,13 +32,14 @@
        //   drain: 25,             // % the gauge empties per second
        //   gain: 5,               // % each press adds
        //   start: 50,             // % the gauge starts at
+       //   peak: 60,              // struggle only: drain % at the last 20%
        warning: 1.5,            // seconds of warning banner first (optional)
        players: []              // user ids; empty = every connected player
      });
      // results = [{ userId, name, success, score, responded }]
    ========================================================================== */
 
-import { showPrompt, closePrompt, DIFFICULTIES } from "./overlay.js";
+import { showPrompt, closePrompt, DIFFICULTIES, normalizeGoal } from "./overlay.js";
 import { createPanel } from "./panel.js";
 
 const MODULE_ID = "ordelia-ate";
@@ -122,10 +124,10 @@ Hooks.on("chatMessage", (chatLog, message) => {
     return false;
   }
 
-  // /ate <click|mash|fill|stop> [seconds] [prompt]
-  const parts = args.match(/^(click|mash|fill|stop)(?:\s+(\d+(?:\.\d+)?))?(?:\s+([\s\S]+))?$/i);
+  // /ate <click|mash|fill|struggle|stop> [seconds] [prompt]
+  const parts = args.match(/^(click|mash|fill|struggle|stop)(?:\s+(\d+(?:\.\d+)?))?(?:\s+([\s\S]+))?$/i);
   if (!parts) {
-    ui.notifications.warn("Try: /ate click 4 Dodge!   /ate mash 8 Resist!   /ate fill 6 Break free!   /ate stop");
+    ui.notifications.warn("Try: /ate click 4 Dodge!   /ate mash 8 Resist!   /ate fill 6 Break free!   /ate struggle 12 Hold on!   /ate stop");
     return false;
   }
   const kind = parts[1].toLowerCase();
@@ -135,7 +137,7 @@ Hooks.on("chatMessage", (chatLog, message) => {
   }
   start({
     mode: kind === "click" ? "click" : "mash",
-    goal: kind === "fill" ? "fill" : "survive",
+    goal: kind === "fill" || kind === "struggle" ? kind : "survive",
     duration: parts[2] ? Number(parts[2]) : undefined,
     prompt: parts[3] ?? ""
   });
@@ -317,7 +319,7 @@ function normalizeEvent(options) {
   return {
     id: foundry.utils.randomID(),
     mode,
-    goal: options.goal === "fill" ? "fill" : "survive",
+    goal: normalizeGoal(options.goal),
     prompt: String(options.prompt ?? "").slice(0, 200),
     duration: Number.isFinite(duration) && duration > 0
       ? Math.min(60, duration)
@@ -328,6 +330,7 @@ function normalizeEvent(options) {
     drain: numberOrNull(options.drain),
     gain: numberOrNull(options.gain),
     start: numberOrNull(options.start),
+    peak: numberOrNull(options.peak),
     warning: Number.isFinite(Number(options.warning)) && options.warning !== null && options.warning !== undefined
       ? Math.min(5, Math.max(0, Number(options.warning)))
       : game.settings.get(MODULE_ID, "warning")

@@ -5,6 +5,8 @@
      mash  - a gauge that drains by itself. Every press pushes it back up.
              goal "survive": keep it above empty until the timer runs out.
              goal "fill":    fill it to the top before the timer runs out.
+             goal "struggle": like survive, but the pull keeps getting
+                              stronger, peaking for the last 20% of the time.
 
    Each player's own browser runs the timer and decides success or failure,
    then reports back. That way a slow connection can't make anyone fail. */
@@ -29,21 +31,44 @@ const FILL_DRAIN_FACTOR = 0.5;
 // Works out the gauge rules for an event: a preset, or custom numbers.
 // Returns { drain, gain, start }.
 export function gaugeRules(event) {
-  const goal = event.goal === "fill" ? "fill" : "survive";
-  const defaultStart = goal === "fill" ? 0 : 50;
+  const goal = normalizeGoal(event.goal);
+  const defaultStart = goal === "fill" ? 0 : goal === "struggle" ? 70 : 50;
   if (event.difficulty === "custom") {
+    const drain = clamp(event.drain, 0, 200, 25);
     return {
-      drain: clamp(event.drain, 0, 200, 25),
+      drain,
+      // Struggle only: the strongest pull, reached at the last 20%
+      peak: goal === "struggle" ? clamp(event.peak, 0, 300, drain * 2.5) : null,
       gain: clamp(event.gain, 0.5, 100, 5),
       start: clamp(event.start, 1, 99, defaultStart || 1)
     };
   }
   const preset = DIFFICULTIES[event.difficulty] ?? DIFFICULTIES.normal;
+  if (goal === "struggle") {
+    // Starts easier than the preset and ends well past it.
+    return {
+      drain: preset.drain * STRUGGLE_START_FACTOR,
+      peak: preset.drain * STRUGGLE_PEAK_FACTOR,
+      gain: preset.gain,
+      start: defaultStart
+    };
+  }
   return {
     drain: goal === "fill" ? preset.drain * FILL_DRAIN_FACTOR : preset.drain,
+    peak: null,
     gain: preset.gain,
     start: defaultStart
   };
+}
+
+// The share of the time at the end that is the "hold on" last stand.
+export const LAST_STAND = 0.2;
+// Struggle presets: starting and peak pull, compared with the preset's drain.
+const STRUGGLE_START_FACTOR = 0.6;
+const STRUGGLE_PEAK_FACTOR = 1.6;
+
+export function normalizeGoal(goal) {
+  return goal === "fill" || goal === "struggle" ? goal : "survive";
 }
 
 function clamp(value, min, max, fallback) {
@@ -61,14 +86,14 @@ let active = null; // the prompt on screen right now, if any
 
 
 /* event = { id, mode, goal, prompt, duration, difficulty, warning }
-   difficulty "custom" also uses event.drain, event.gain and event.start
+   difficulty "custom" also uses event.drain, event.gain, event.start (and event.peak for struggle)
    options = { holdMode, onDone(result) }
    result  = { success, score }   score: reaction ms (click) or final gauge % (mash) */
 export function showPrompt(event, options) {
   closePrompt(); // only one at a time
 
   const mode = event.mode === "mash" ? "mash" : "click";
-  const goal = event.goal === "fill" ? "fill" : "survive";
+  const goal = normalizeGoal(event.goal);
   const rules = gaugeRules(event);
   const durationMs = Math.max(1, Number(event.duration) || 5) * 1000;
   // Heads-up before the timer starts: the prompt shows "Get ready!" and
@@ -191,16 +216,27 @@ export function showPrompt(event, options) {
         gaugeFill.style.width = "100%";
         return finish(true, 100);
       }
-      gauge = Math.max(0, gauge - drain * seconds);
+      // Struggle: the pull grows until the last stand, then stays at its peak.
+      let pull = drain;
+      if (rules.peak !== null && rules.peak !== undefined) {
+        const build = Math.min(1, elapsed / (durationMs * (1 - LAST_STAND)));
+        pull = drain + (rules.peak - drain) * build;
+        root.style.setProperty("--ate-strain", build.toFixed(3));
+        if (fraction <= LAST_STAND && !root.classList.contains("ate-laststand")) {
+          root.classList.add("ate-laststand");
+          instruction.textContent = "Hold on!";
+        }
+      }
+      gauge = Math.max(0, gauge - pull * seconds);
       gaugeFill.style.width = `${gauge}%`;
-      root.classList.toggle("ate-danger", goal === "survive" && gauge < 25);
-      if (goal === "survive" && gauge <= 0) return finish(false, 0);
+      root.classList.toggle("ate-danger", goal !== "fill" && gauge < 25);
+      if (goal !== "fill" && gauge <= 0) return finish(false, 0);
     }
 
     if (elapsed >= durationMs) {
       // Time's up. Click: too late. Survive: you made it. Fill: not full enough.
       if (mode === "click") return finish(false, null);
-      return finish(goal === "survive", Math.round(gauge));
+      return finish(goal !== "fill", Math.round(gauge));
     }
     frame = requestAnimationFrame(tick);
   }
@@ -209,7 +245,7 @@ export function showPrompt(event, options) {
     if (finished) return;
     finished = true;
     cancelAnimationFrame(frame);
-    root.classList.remove("ate-warn", "ate-critical");
+    root.classList.remove("ate-warn", "ate-critical", "ate-laststand");
     root.classList.add(success ? "ate-success" : "ate-fail");
     instruction.textContent = success ? "Success!" : "Failed...";
     pressButton.disabled = true;
@@ -290,12 +326,14 @@ function formatTime(ms) {
 
 function instructionText(mode, goal, holdMode) {
   if (mode === "click") return "Press Space or the button!";
+  if (goal === "struggle") return holdMode ? "Hold Space to stand your ground!" : "Tap Space rapidly to stand your ground!";
   if (holdMode) return goal === "fill" ? "Hold Space to break free!" : "Hold Space to push back!";
   return goal === "fill" ? "Tap Space rapidly to break free!" : "Tap Space rapidly to push back!";
 }
 
 function defaultPrompt(mode, goal) {
   if (mode === "click") return "Evade";
+  if (goal === "struggle") return "Struggle";
   return goal === "fill" ? "Break Free" : "Clash";
 }
 
