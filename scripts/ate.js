@@ -77,7 +77,29 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   game.socket.on(SOCKET_NAME, handleSocketMessage);
+  applyDisplayFont();
 });
+
+// Loads the font picked in the settings (if any) and tells the CSS to use it.
+// Without one, the CSS falls back to the bundled wide font.
+async function applyDisplayFont() {
+  const path = game.settings.get(MODULE_ID, "displayFont");
+  const root = document.documentElement;
+  if (!path) {
+    root.style.removeProperty("--ate-display-font");
+    return;
+  }
+  try {
+    const url = path.startsWith("http") || path.startsWith("/") ? path : `/${path}`;
+    const face = new FontFace("ATE Custom", `url("${encodeURI(url)}")`);
+    await face.load();
+    document.fonts.add(face);
+    root.style.setProperty("--ate-display-font", `"ATE Custom", "ATE Display"`);
+  } catch (error) {
+    console.warn(`${MODULE_ID} | Could not load the prompt font "${path}".`, error);
+    root.style.removeProperty("--ate-display-font");
+  }
+}
 
 Hooks.on("chatMessage", (chatLog, message) => {
   const text = toPlainText(message);
@@ -190,6 +212,17 @@ function registerSettings() {
     type: String,
     filePicker: "audio",
     default: "sounds/notify.wav"
+  });
+
+  game.settings.register(MODULE_ID, "displayFont", {
+    name: "Prompt font (optional)",
+    hint: "A .ttf, .otf or .woff2 file in your Foundry Data folder, used for the MANEUVER label and the timer. Leave empty for the built-in wide font.",
+    scope: "world",
+    config: true,
+    type: String,
+    filePicker: "font",
+    default: "",
+    onChange: () => applyDisplayFont()
   });
 
   // ---- Per-player settings (each player sets their own) ----

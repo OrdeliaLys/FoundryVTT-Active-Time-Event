@@ -4,7 +4,17 @@
    inherited from your Foundry theme, so the module matches it automatically.
    ========================================================================== */
 
+/* Wide display font for the MANEUVER label and timer.
+   Michroma by Vernon Adams, SIL Open Font License (see fonts/OFL-Michroma.txt).
+   A custom font picked in the module settings replaces it. */
+@font-face {
+  font-family: "ATE Display";
+  src: url("../fonts/Michroma-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
 :root {
+  --ate-display-font: "ATE Display";
   /* Classic blue menu window */
   --ate-window: linear-gradient(180deg, #3646bd 0%, #1c2696 50%, #10176c 100%);
   --ate-border: #e9ebf8;
@@ -122,6 +132,7 @@
 /* Hollow, outlined lettering */
 #ordelia-ate-overlay .ate-kind,
 #ordelia-ate-overlay .ate-countdown {
+  font-family: var(--ate-display-font), sans-serif;
   color: rgba(255, 240, 200, 0.1);
   -webkit-text-stroke: 1px var(--ate-gold);
   paint-order: stroke fill;
@@ -129,20 +140,14 @@
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
 }
 #ordelia-ate-overlay .ate-kind {
-  font-size: 15px;
-  font-weight: bold;
-  letter-spacing: 0.12em;
-  transform: scaleX(1.25);
-  transform-origin: left center;
+  font-size: 13px;
+  letter-spacing: 0.08em;
 }
 #ordelia-ate-overlay .ate-countdown {
-  font-size: 34px;
-  font-weight: bold;
+  font-size: 30px;
   line-height: 1;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
-  transform: scaleX(1.15);
-  transform-origin: right center;
 }
 
 /* ---- Instruction pill ---- */

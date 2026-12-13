@@ -71,6 +71,8 @@ Other functions: `ate.test({...})` (your screen only), `ate.stop()`, `ate.open()
 
 **World (GM):** default time limit, default mash difficulty, where results are posted (everyone / whisper to GM / off), start sound.
 
+- **Prompt font (optional):** a font file in your Foundry Data folder for the MANEUVER label and the timer. Leave it empty to use the built-in wide font.
+
 **Per player:**
 - **Hold instead of mash**: holding Space or the button counts as steady mashing. It's easier on the hands.
 - **Event sound volume**
@@ -94,3 +96,16 @@ zip -r module.zip module.json scripts styles
 ```
 
 Raise `version` in `module.json` so Foundry notices the update.
+
+## Using your own font
+
+The built-in display font is Michroma, which looks like Eurostile Extended. To use a different font:
+
+1. Put the `.ttf`, `.otf` or `.woff2` file in your Foundry **Data** folder, for example `Data/fonts/`. On Windows that's usually `%localappdata%\FoundryVTT\Data\fonts`.
+2. In **Configure Settings → Ordy's Active Time Events**, click the folder icon next to **Prompt font** and pick the file.
+
+Keep commercial fonts in your own Data folder rather than in this repo: the repo is public.
+
+## Credits
+
+- Michroma font by Vernon Adams and the Michroma Project Authors, licensed under the SIL Open Font License 1.1. See `fonts/OFL-Michroma.txt`.
