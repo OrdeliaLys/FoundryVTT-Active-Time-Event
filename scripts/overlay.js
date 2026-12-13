@@ -29,7 +29,7 @@ const HOLD_PRESSES_PER_SECOND = 6;
 let active = null; // the prompt on screen right now, if any
 
 
-/* event = { id, mode, goal, prompt, duration, difficulty }
+/* event = { id, mode, goal, prompt, duration, difficulty, warning }
    options = { holdMode, onDone(result) }
    result  = { success, score }   score: reaction ms (click) or final gauge % (mash) */
 export function showPrompt(event, options) {
@@ -39,6 +39,9 @@ export function showPrompt(event, options) {
   const goal = event.goal === "fill" ? "fill" : "survive";
   const difficulty = DIFFICULTIES[event.difficulty] ?? DIFFICULTIES.normal;
   const durationMs = Math.max(1, Number(event.duration) || 5) * 1000;
+  // Heads-up before the timer starts: the prompt shows "Get ready!" and
+  // presses don't count yet.
+  const warningMs = Math.max(0, Number(event.warning) || 0) * 1000;
 
   // Gauge rules for mash mode
   const drain = goal === "fill" ? difficulty.drain * FILL_DRAIN_FACTOR : difficulty.drain;
@@ -68,6 +71,14 @@ export function showPrompt(event, options) {
 
   const instruction = make("div", { className: "ate-instruction", textContent: instructionText(mode, goal, options.holdMode) });
 
+  // The warning: a big gold "ACTIVE TIME MANEUVER" banner shown before the prompt.
+  if (warningMs > 0) {
+    root.classList.add("ate-ready");
+    const banner = make("div", { className: "ate-banner", textContent: "Active Time Maneuver" });
+    banner.style.setProperty("--ate-warning-ms", `${warningMs}ms`);
+    root.append(banner);
+  }
+
   widget.append(make("div", { className: "ate-top" }, [pressButton, info]), instruction);
   root.append(widget);
   document.body.append(root);
@@ -81,14 +92,16 @@ export function showPrompt(event, options) {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 
   // ---- State ----
-  const start = performance.now();
+  const start = performance.now() + warningMs; // the timer starts after the warning
   let last = start;
+  let ready = warningMs > 0;
   let holding = false;
   let finished = false;
   let frame = null;
 
   function press() {
-    if (finished) return;
+    if (finished || performance.now() < start) return; // still in the warning
+
     if (mode === "click") {
       finish(true, Math.round(performance.now() - start));
       return;
@@ -115,6 +128,19 @@ export function showPrompt(event, options) {
   // ---- The timer loop: runs every animation frame ----
   function tick(now) {
     if (finished) return;
+    if (now < start) {                 // warning: wait
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    if (ready) {                       // warning just ended: go!
+      ready = false;
+      last = now;
+      root.classList.remove("ate-ready");
+      root.querySelector(".ate-banner")?.remove();
+      widget.style.animation = "none";       // replay the pop-in now that it's visible
+      void widget.offsetWidth;
+      widget.style.animation = "";
+    }
     const elapsed = now - start;
     const seconds = (now - last) / 1000;
     last = now;

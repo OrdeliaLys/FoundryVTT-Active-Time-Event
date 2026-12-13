@@ -27,6 +27,7 @@
        prompt: "Hold the door!",
        duration: 8,             // seconds
        difficulty: "normal",    // "easy", "normal" or "hard"
+       warning: 1.5,            // seconds of warning banner first (optional)
        players: []              // user ids; empty = every connected player
      });
      // results = [{ userId, name, success, score, responded }]
@@ -181,6 +182,16 @@ function registerSettings() {
     default: 5
   });
 
+  game.settings.register(MODULE_ID, "warning", {
+    name: "Warning banner (seconds)",
+    hint: "Shows a gold \"ACTIVE TIME MANEUVER\" banner for this long before the prompt, so nobody is caught off guard. 0 turns it off.",
+    scope: "world",
+    config: true,
+    type: Number,
+    range: { min: 0, max: 3, step: 0.25 },
+    default: 1.5
+  });
+
   game.settings.register(MODULE_ID, "difficulty", {
     name: "Default mash difficulty",
     hint: "How fast the gauge drains compared to how much each press adds.",
@@ -270,7 +281,7 @@ function start(options = {}) {
 
     // If someone never answers (closed their tab, lost connection), stop
     // waiting a little after the timer would have ended.
-    entry.timeout = setTimeout(() => finishEvent(event.id), event.duration * 1000 + GRACE_MS);
+    entry.timeout = setTimeout(() => finishEvent(event.id), (event.warning + event.duration) * 1000 + GRACE_MS);
 
     game.socket.emit(SOCKET_NAME, { action: "start", event, to: players.map((user) => user.id) });
     panel?.showProgress(entry);
@@ -307,7 +318,10 @@ function normalizeEvent(options) {
     duration: Number.isFinite(duration) && duration > 0
       ? Math.min(60, duration)
       : game.settings.get(MODULE_ID, "duration"),
-    difficulty: DIFFICULTIES[options.difficulty] ? options.difficulty : game.settings.get(MODULE_ID, "difficulty")
+    difficulty: DIFFICULTIES[options.difficulty] ? options.difficulty : game.settings.get(MODULE_ID, "difficulty"),
+    warning: Number.isFinite(Number(options.warning)) && options.warning !== null && options.warning !== undefined
+      ? Math.min(5, Math.max(0, Number(options.warning)))
+      : game.settings.get(MODULE_ID, "warning")
   };
 }
 

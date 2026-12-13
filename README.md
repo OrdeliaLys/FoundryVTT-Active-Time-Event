@@ -69,7 +69,7 @@ Other functions: `ate.test({...})` (your screen only), `ate.stop()`, `ate.open()
 
 ## Settings
 
-**World (GM):** default time limit, default mash difficulty, where results are posted (everyone / whisper to GM / off), start sound.
+**World (GM):** warning banner length (the gold "ACTIVE TIME MANEUVER" shown before each prompt; 0 turns it off), default time limit, default mash difficulty, where results are posted (everyone / whisper to GM / off), start sound.
 
 - **Prompt font (optional):** a font file in your Foundry Data folder for the MANEUVER label and the timer. Leave it empty to use the built-in wide font.
 
