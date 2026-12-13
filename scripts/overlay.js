@@ -45,36 +45,36 @@ export function showPrompt(event, options) {
   let gauge = goal === "fill" ? 0 : 50;
 
   // ---- Build the overlay ----
-  const root = make("div", { id: "ordelia-ate-overlay", className: `ate-${mode}` });
-  const box = make("div", { className: "ate-box" });
+  // A dark band across the screen (like Foundry's "Game Paused" banner) with:
+  //   label, prompt, [mash gauge], big countdown, thin time bar, key button
+  const root = make("div", { id: "ordelia-ate-overlay", className: `ate-${mode} ate-goal-${goal}` });
+  const band = make("div", { className: "ate-band" });
 
-  const header = make("div", { className: "ate-header", textContent: "Active Time Event" });
+  const label = make("div", { className: "ate-label", textContent: "Active Time Event" });
   const prompt = make("div", { className: "ate-prompt", textContent: event.prompt || defaultPrompt(mode, goal) });
-
+  const countdown = make("div", { className: "ate-countdown", textContent: (durationMs / 1000).toFixed(1) });
   const timerBar = make("div", { className: "ate-timer" }, [make("div", { className: "ate-timer-fill" })]);
   const timerFill = timerBar.firstChild;
 
   let gaugeFill = null;
+  const parts = [label, prompt];
   if (mode === "mash") {
-    const gaugeBar = make("div", { className: `ate-gauge ate-goal-${goal}` }, [make("div", { className: "ate-gauge-fill" })]);
+    const gaugeBar = make("div", { className: "ate-gauge" }, [make("div", { className: "ate-gauge-fill" })]);
     gaugeFill = gaugeBar.firstChild;
-    box.append(header, prompt, gaugeBar);
-  } else {
-    box.append(header, prompt);
+    gaugeFill.style.width = `${gauge}%`;
+    parts.push(gaugeBar);
   }
 
-  const buttonLabel = mode === "mash"
-    ? (options.holdMode ? "Hold!" : "Mash!")
-    : "Press!";
-  const pressButton = make("button", { type: "button", className: "ate-button", textContent: buttonLabel });
-  const keyHint = make("div", {
-    className: "ate-keyhint",
-    textContent: mode === "mash" && options.holdMode
-      ? "Hold Space or the button"
-      : mode === "mash" ? "Mash Space or click the button" : "Click or press Space"
-  });
-  box.append(pressButton, keyHint, timerBar);
-  root.append(box);
+  // The button is a small key cap: [SPACE] Press / Mash / Hold
+  const action = mode === "click" ? "Press" : options.holdMode ? "Hold" : "Mash";
+  const pressButton = make("button", { type: "button", className: "ate-key", title: `${action} Space or click here` }, [
+    make("kbd", { textContent: "Space" }),
+    make("span", { textContent: action })
+  ]);
+
+  parts.push(countdown, timerBar, pressButton);
+  band.append(...parts);
+  root.append(band);
   document.body.append(root);
 
   // Take focus away from the chat box etc., so Space doesn't type a space.
@@ -104,9 +104,12 @@ export function showPrompt(event, options) {
 
   // A tiny "pop" on each press so mashing feels responsive.
   function bump() {
-    pressButton.classList.remove("ate-bump");
-    void pressButton.offsetWidth; // restarts the CSS animation
-    pressButton.classList.add("ate-bump");
+    for (const el of [pressButton, gaugeFill]) {
+      if (!el) continue;
+      el.classList.remove("ate-bump");
+      void el.offsetWidth; // restarts the CSS animation
+      el.classList.add("ate-bump");
+    }
   }
 
   // ---- The timer loop: runs every animation frame ----
@@ -116,7 +119,13 @@ export function showPrompt(event, options) {
     const seconds = (now - last) / 1000;
     last = now;
 
-    timerFill.style.width = `${Math.max(0, 100 - (elapsed / durationMs) * 100)}%`;
+    // Countdown number, time bar, and urgency colours
+    const left = Math.max(0, durationMs - elapsed);
+    const fraction = left / durationMs;
+    timerFill.style.transform = `scaleX(${fraction})`;
+    countdown.textContent = (left / 1000).toFixed(1);
+    root.classList.toggle("ate-warn", fraction <= 0.5 && fraction > 0.25);
+    root.classList.toggle("ate-critical", fraction <= 0.25);
 
     if (mode === "mash") {
       if (holding) gauge = Math.min(100, gauge + HOLD_PRESSES_PER_SECOND * difficulty.gain * seconds);
@@ -142,8 +151,9 @@ export function showPrompt(event, options) {
     if (finished) return;
     finished = true;
     cancelAnimationFrame(frame);
+    root.classList.remove("ate-warn", "ate-critical");
     root.classList.add(success ? "ate-success" : "ate-fail");
-    prompt.textContent = success ? "Success!" : "Failed...";
+    countdown.textContent = success ? "Success" : "Failed";
     pressButton.disabled = true;
     // Leave the result up for a moment, then fade out.
     setTimeout(() => closePrompt(root), 1400);
@@ -157,7 +167,12 @@ export function showPrompt(event, options) {
     press();
   });
   pressButton.addEventListener("pointerup", () => { holding = false; });
-  pressButton.addEventListener("pointerleave", () => { holding = false; });
+  pressButton.addEventListener("pointerdown", () => pressButton.classList.add("ate-down"));
+  pressButton.addEventListener("pointerup", () => pressButton.classList.remove("ate-down"));
+  pressButton.addEventListener("pointerleave", () => {
+    holding = false;
+    pressButton.classList.remove("ate-down");
+  });
 
   // Listens on window in the "capture" phase so it runs before Foundry's own
   // hotkeys, then stops the key there. Space won't also pan the map or similar.
@@ -170,6 +185,7 @@ export function showPrompt(event, options) {
       holding = true;
       return;
     }
+    pressButton.classList.add("ate-down");
     if (event.repeat) return; // holding a key down doesn't count as mashing
     press();
   }
@@ -178,6 +194,7 @@ export function showPrompt(event, options) {
     event.preventDefault();
     event.stopImmediatePropagation();
     holding = false;
+    pressButton.classList.remove("ate-down");
   }
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("keyup", onKeyUp, true);

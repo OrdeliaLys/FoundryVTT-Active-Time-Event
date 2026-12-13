@@ -2,7 +2,7 @@
   "id": "ordelia-ate",
   "title": "Ordy's Active Time Events",
   "description": "Final Fantasy XIV-style Active Time Events: the GM pops a quick-time prompt on players' screens - click before time runs out, or mash to hold back a draining gauge. Type /ate to open the GM window.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "authors": [
     {
       "name": "Ordelia"
