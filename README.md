@@ -79,13 +79,22 @@ Other functions: `ate.test({...})` (your screen only), `ate.stop()`, `ate.open()
 
 ## Difficulty
 
-| | Gauge drain per second | Each press adds | Presses/sec to hold steady |
+| Preset | Gauge drain per second | Each press adds | Presses/sec to hold steady |
 |---|---|---|---|
+| Very Easy | 12% | 6% | 2 |
 | Easy | 18% | 6% | 3 |
 | Normal | 25% | 5% | 5 |
 | Hard | 35% | 5% | 7 |
+| Very Hard | 45% | 5% | 9 |
+| Extreme | 55% | 5% | 11 |
 
-Survive starts the gauge at 50%. Fill starts it empty and drains at half speed. To change the numbers, edit `DIFFICULTIES` at the top of `scripts/overlay.js`.
+With the presets, Survive starts the gauge at 50%, and Fill starts it empty and drains at half speed.
+
+**Custom** (in the GM window's Difficulty list) lets you set the exact numbers: drain per second, how much each press adds, and where the gauge starts. They're used exactly as given in both Survive and Fill. The window shows how many presses a second that works out to. From a macro:
+
+```js
+ate.start({ mode: "mash", difficulty: "custom", drain: 30, gain: 4, start: 70 });
+```
 
 ## Updating the zip
 

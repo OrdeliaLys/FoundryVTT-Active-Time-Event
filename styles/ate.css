@@ -284,6 +284,11 @@
 }
 #ordelia-ate-panel .oap-input option { background: #10176c; color: var(--ate-text); }
 #ordelia-ate-panel .oap-number { width: 80px; }
+#ordelia-ate-panel .oap-custom { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-left: 76px; }
+#ordelia-ate-panel .oap-custom[hidden], #ordelia-ate-panel .oap-hint[hidden] { display: none; }
+#ordelia-ate-panel .oap-custom-field { display: flex; flex-direction: column; gap: 2px; font-size: 11px; opacity: 0.9; }
+#ordelia-ate-panel .oap-tiny { height: 24px; padding: 2px 4px; }
+#ordelia-ate-panel .oap-hint { margin-left: 76px; font-size: 11px; font-style: italic; opacity: 0.8; }
 
 #ordelia-ate-panel button {
   width: auto;

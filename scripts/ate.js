@@ -26,7 +26,11 @@
        goal: "survive",         // mash only: "survive" or "fill"
        prompt: "Hold the door!",
        duration: 8,             // seconds
-       difficulty: "normal",    // "easy", "normal" or "hard"
+       difficulty: "normal",    // veryEasy, easy, normal, hard, veryHard, extreme or custom
+       // with difficulty "custom":
+       //   drain: 25,             // % the gauge empties per second
+       //   gain: 5,               // % each press adds
+       //   start: 50,             // % the gauge starts at
        warning: 1.5,            // seconds of warning banner first (optional)
        players: []              // user ids; empty = every connected player
      });
@@ -72,7 +76,7 @@ Hooks.once("init", () => {
     open: openPanel,
     close: () => panel?.close(),
     toggle: togglePanel,
-    difficulties: Object.keys(DIFFICULTIES)
+    difficulties: [...Object.keys(DIFFICULTIES), "custom"]
   };
 });
 
@@ -194,7 +198,7 @@ function registerSettings() {
 
   game.settings.register(MODULE_ID, "difficulty", {
     name: "Default mash difficulty",
-    hint: "How fast the gauge drains compared to how much each press adds.",
+    hint: "How fast the gauge drains compared to how much each press adds. The GM window also has a Custom option with exact numbers.",
     scope: "world",
     config: true,
     type: String,
@@ -318,7 +322,12 @@ function normalizeEvent(options) {
     duration: Number.isFinite(duration) && duration > 0
       ? Math.min(60, duration)
       : game.settings.get(MODULE_ID, "duration"),
-    difficulty: DIFFICULTIES[options.difficulty] ? options.difficulty : game.settings.get(MODULE_ID, "difficulty"),
+    difficulty: DIFFICULTIES[options.difficulty] || options.difficulty === "custom"
+      ? options.difficulty
+      : game.settings.get(MODULE_ID, "difficulty"),
+    drain: numberOrNull(options.drain),
+    gain: numberOrNull(options.gain),
+    start: numberOrNull(options.start),
     warning: Number.isFinite(Number(options.warning)) && options.warning !== null && options.warning !== undefined
       ? Math.min(5, Math.max(0, Number(options.warning)))
       : game.settings.get(MODULE_ID, "warning")
@@ -489,6 +498,11 @@ function togglePanel() {
 /* --------------------------------------------------------------------------
    6. SMALL HELPERS
    -------------------------------------------------------------------------- */
+
+function numberOrNull(value) {
+  const number = Number(value);
+  return value === null || value === undefined || value === "" || !Number.isFinite(number) ? null : number;
+}
 
 function escapeHtml(text) {
   return String(text ?? "")

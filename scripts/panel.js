@@ -5,7 +5,7 @@
    It is plain HTML built here (not a Foundry sheet), like the narration
    window in Ordy's Narration Helper. Drag the title bar to move it. */
 
-import { DIFFICULTIES } from "./overlay.js";
+import { DIFFICULTIES, gaugeRules } from "./overlay.js";
 
 const STORAGE_KEY = "ordelia-ate.panel";
 
@@ -25,6 +25,7 @@ export function createPanel(config) {
     prompt: remembered.prompt ?? "",
     duration: remembered.duration ?? defaults.duration,
     difficulty: remembered.difficulty ?? defaults.difficulty,
+    custom: { drain: 25, gain: 5, start: 50, ...remembered.custom }, // numbers for "Custom"
     position: remembered.position ?? null
   };
   let audience = new Set(); // player ids; empty means everyone
@@ -104,16 +105,44 @@ export function createPanel(config) {
       remember();
     });
 
-    // Difficulty (mash only)
+    // Difficulty (mash only): presets, or Custom with exact numbers
     parts.difficulty = select(
-      Object.fromEntries(Object.entries(DIFFICULTIES).map(([id, d]) => [id, d.label])),
+      {
+        ...Object.fromEntries(Object.entries(DIFFICULTIES).map(([id, d]) => [id, d.label])),
+        custom: "Custom…"
+      },
       state.difficulty,
       (value) => {
         state.difficulty = value;
+        refreshKind();
         remember();
       }
     );
     parts.difficultyRow = row("Difficulty", parts.difficulty);
+
+    const customInput = (key, label, min, max, step, tip) => {
+      const input = make("input", {
+        type: "number",
+        className: "oap-input oap-tiny",
+        min, max, step,
+        value: state.custom[key],
+        title: tip
+      });
+      input.addEventListener("input", () => {
+        state.custom[key] = Number(input.value);
+        refreshHint();
+        remember();
+      });
+      return make("label", { className: "oap-custom-field", title: tip }, [make("span", { textContent: label }), input]);
+    };
+    parts.customRow = make("div", { className: "oap-custom" }, [
+      customInput("drain", "Drain/s", 0, 200, 1, "How much of the gauge (%) empties every second"),
+      customInput("gain", "Per press", 0.5, 100, 0.5, "How much of the gauge (%) each press adds"),
+      customInput("start", "Start", 1, 99, 1, "Where the gauge (%) starts")
+    ]);
+
+    // "About N presses a second to hold steady"
+    parts.hint = make("div", { className: "oap-hint" });
 
     // Players
     parts.players = make("div", { className: "oap-players" });
@@ -146,6 +175,8 @@ export function createPanel(config) {
         row("Prompt", parts.prompt),
         row("Seconds", parts.duration),
         parts.difficultyRow,
+        parts.customRow,
+        parts.hint,
         make("div", { className: "oap-label", textContent: "Players (none ticked = everyone)" }),
         parts.players,
         playerTools,
@@ -163,6 +194,7 @@ export function createPanel(config) {
       prompt: state.prompt.trim(),
       duration: state.duration,
       difficulty: state.difficulty,
+      ...(state.difficulty === "custom" ? state.custom : {}),
       players: [...audience]
     };
   }
@@ -172,7 +204,29 @@ export function createPanel(config) {
   }
 
   function refreshKind() {
-    if (parts.difficultyRow) parts.difficultyRow.hidden = state.kind === "click";
+    if (!parts.difficultyRow) return;
+    const mash = state.kind !== "click";
+    parts.difficultyRow.hidden = !mash;
+    parts.customRow.hidden = !mash || state.difficulty !== "custom";
+    parts.hint.hidden = !mash;
+    refreshHint();
+  }
+
+  // Shows how fast players need to press, so the numbers mean something.
+  function refreshHint() {
+    if (!parts.hint) return;
+    const rules = gaugeRules({ ...currentOptions(), goal: state.kind === "fill" ? "fill" : "survive" });
+    const steady = rules.gain > 0 ? rules.drain / rules.gain : Infinity;
+    if (state.kind === "fill") {
+      // Time to fill at a comfortable 6 presses a second
+      const net = 6 * rules.gain - rules.drain;
+      const secs = net > 0 ? (100 - rules.start) / net : Infinity;
+      parts.hint.textContent = Number.isFinite(secs)
+        ? `At 6 presses/sec the gauge fills in about ${secs.toFixed(1)}s.`
+        : "Can't be filled at 6 presses/sec: lower the drain or raise the gain.";
+    } else {
+      parts.hint.textContent = `About ${steady.toFixed(1)} presses/sec holds the gauge steady.`;
+    }
   }
 
   function refreshPlayers() {

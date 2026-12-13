@@ -12,15 +12,46 @@
 // How hard mashing is. Numbers are "percent of the gauge".
 //   drain: how much it empties per second
 //   gain:  how much one press adds
-// On "normal" survive, about 5 presses a second holds the gauge steady.
+// Presses per second needed to hold the gauge steady = drain / gain.
 export const DIFFICULTIES = {
-  easy:   { label: "Easy",   drain: 18, gain: 6 },
-  normal: { label: "Normal", drain: 25, gain: 5 },
-  hard:   { label: "Hard",   drain: 35, gain: 5 }
+  veryEasy: { label: "Very Easy", drain: 12, gain: 6 },  // 2 presses/sec
+  easy:     { label: "Easy",      drain: 18, gain: 6 },  // 3
+  normal:   { label: "Normal",    drain: 25, gain: 5 },  // 5
+  hard:     { label: "Hard",      drain: 35, gain: 5 },  // 7
+  veryHard: { label: "Very Hard", drain: 45, gain: 5 },  // 9
+  extreme:  { label: "Extreme",   drain: 55, gain: 5 }   // 11
 };
 
-// In "fill" mode the gauge starts empty, so it drains more gently.
+// In "fill" mode the gauge starts empty, so presets drain more gently there.
+// Custom numbers are always used exactly as given.
 const FILL_DRAIN_FACTOR = 0.5;
+
+// Works out the gauge rules for an event: a preset, or custom numbers.
+// Returns { drain, gain, start }.
+export function gaugeRules(event) {
+  const goal = event.goal === "fill" ? "fill" : "survive";
+  const defaultStart = goal === "fill" ? 0 : 50;
+  if (event.difficulty === "custom") {
+    return {
+      drain: clamp(event.drain, 0, 200, 25),
+      gain: clamp(event.gain, 0.5, 100, 5),
+      start: clamp(event.start, 1, 99, defaultStart || 1)
+    };
+  }
+  const preset = DIFFICULTIES[event.difficulty] ?? DIFFICULTIES.normal;
+  return {
+    drain: goal === "fill" ? preset.drain * FILL_DRAIN_FACTOR : preset.drain,
+    gain: preset.gain,
+    start: defaultStart
+  };
+}
+
+function clamp(value, min, max, fallback) {
+  if (value === null || value === undefined || value === "") return fallback;
+  value = Number(value);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
 
 // For players who turned on "hold instead of mash": holding the key counts
 // as this many presses per second.
@@ -30,6 +61,7 @@ let active = null; // the prompt on screen right now, if any
 
 
 /* event = { id, mode, goal, prompt, duration, difficulty, warning }
+   difficulty "custom" also uses event.drain, event.gain and event.start
    options = { holdMode, onDone(result) }
    result  = { success, score }   score: reaction ms (click) or final gauge % (mash) */
 export function showPrompt(event, options) {
@@ -37,15 +69,15 @@ export function showPrompt(event, options) {
 
   const mode = event.mode === "mash" ? "mash" : "click";
   const goal = event.goal === "fill" ? "fill" : "survive";
-  const difficulty = DIFFICULTIES[event.difficulty] ?? DIFFICULTIES.normal;
+  const rules = gaugeRules(event);
   const durationMs = Math.max(1, Number(event.duration) || 5) * 1000;
   // Heads-up before the timer starts: the prompt shows "Get ready!" and
   // presses don't count yet.
   const warningMs = Math.max(0, Number(event.warning) || 0) * 1000;
 
   // Gauge rules for mash mode
-  const drain = goal === "fill" ? difficulty.drain * FILL_DRAIN_FACTOR : difficulty.drain;
-  let gauge = goal === "fill" ? 0 : 50;
+  const drain = rules.drain;
+  let gauge = rules.start;
 
   // ---- Build the overlay ----
   // Layout (like FFXIV's Active Time Events):
@@ -107,7 +139,7 @@ export function showPrompt(event, options) {
       return;
     }
     if (options.holdMode) return; // in hold mode, presses don't count, holding does
-    gauge = Math.min(100, gauge + difficulty.gain);
+    gauge = Math.min(100, gauge + rules.gain);
     bump();
     if (goal === "fill" && gauge >= 100) {
       gaugeFill.style.width = "100%";
@@ -154,7 +186,7 @@ export function showPrompt(event, options) {
     root.classList.toggle("ate-critical", fraction <= 0.25);
 
     if (mode === "mash") {
-      if (holding) gauge = Math.min(100, gauge + HOLD_PRESSES_PER_SECOND * difficulty.gain * seconds);
+      if (holding) gauge = Math.min(100, gauge + HOLD_PRESSES_PER_SECOND * rules.gain * seconds);
       if (goal === "fill" && gauge >= 100) {
         gaugeFill.style.width = "100%";
         return finish(true, 100);
