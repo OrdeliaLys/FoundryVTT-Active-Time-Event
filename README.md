@@ -2,6 +2,8 @@
 
 A FoundryVTT module for Final Fantasy XIV-style Active Time Events. The GM pops a quick-time prompt onto players' screens during a cutscene or a big moment in a fight. It works with any game system.
 
+The prompt follows FFXIV's layout: a round button, the event's title over a red bar, a MANEUVER/REACTION label with a countdown timer, and the instruction in a dark pill underneath. The timer turns red and pulses in the last quarter.
+
 - **Click**: one big button. Press it (or Space / Enter) before the timer runs out.
 - **Mash (survive)**: a gauge drains on its own. Mash to keep it from emptying until the timer ends.
 - **Mash (fill)**: fill the gauge to the top before the timer ends.

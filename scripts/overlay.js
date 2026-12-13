@@ -45,37 +45,37 @@ export function showPrompt(event, options) {
   let gauge = goal === "fill" ? 0 : 50;
 
   // ---- Build the overlay ----
-  // A dark band across the screen (like Foundry's "Game Paused" banner) with:
-  //   label, prompt, [mash gauge], big countdown, thin time bar, key button
+  // Layout (like FFXIV's Active Time Events):
+  //   (button)  Title
+  //             [=========== bar ===========]
+  //             MANEUVER                08.11
+  //   (   Tap Space rapidly to push back!   )
   const root = make("div", { id: "ordelia-ate-overlay", className: `ate-${mode} ate-goal-${goal}` });
-  const band = make("div", { className: "ate-band" });
+  const widget = make("div", { className: "ate-widget" });
 
-  const label = make("div", { className: "ate-label", textContent: "Active Time Event" });
-  const prompt = make("div", { className: "ate-prompt", textContent: event.prompt || defaultPrompt(mode, goal) });
-  const countdown = make("div", { className: "ate-countdown", textContent: (durationMs / 1000).toFixed(1) });
-  const timerBar = make("div", { className: "ate-timer" }, [make("div", { className: "ate-timer-fill" })]);
-  const timerFill = timerBar.firstChild;
+  const pressButton = make("button", { type: "button", className: "ate-orb", title: "Press Space or click" });
 
-  let gaugeFill = null;
-  const parts = [label, prompt];
-  if (mode === "mash") {
-    const gaugeBar = make("div", { className: "ate-gauge" }, [make("div", { className: "ate-gauge-fill" })]);
-    gaugeFill = gaugeBar.firstChild;
-    gaugeFill.style.width = `${gauge}%`;
-    parts.push(gaugeBar);
-  }
-
-  // The button is a small key cap: [SPACE] Press / Mash / Hold
-  const action = mode === "click" ? "Press" : options.holdMode ? "Hold" : "Mash";
-  const pressButton = make("button", { type: "button", className: "ate-key", title: `${action} Space or click here` }, [
-    make("kbd", { textContent: "Space" }),
-    make("span", { textContent: action })
+  const title = make("div", { className: "ate-title", textContent: event.prompt || defaultPrompt(mode, goal) });
+  const bar = make("div", { className: "ate-bar" }, [make("div", { className: "ate-bar-fill" })]);
+  const barFill = bar.firstChild;
+  const kind = make("div", { className: "ate-kind", textContent: mode === "click" ? "Reaction" : "Maneuver" });
+  const countdown = make("div", { className: "ate-countdown", textContent: formatTime(durationMs) });
+  const info = make("div", { className: "ate-info" }, [
+    title,
+    bar,
+    make("div", { className: "ate-under" }, [kind, countdown])
   ]);
 
-  parts.push(countdown, timerBar, pressButton);
-  band.append(...parts);
-  root.append(band);
+  const instruction = make("div", { className: "ate-instruction", textContent: instructionText(mode, goal, options.holdMode) });
+
+  widget.append(make("div", { className: "ate-top" }, [pressButton, info]), instruction);
+  root.append(widget);
   document.body.append(root);
+
+  // In mash mode the bar is the gauge; in click mode it shows the time left.
+  const gaugeFill = mode === "mash" ? barFill : null;
+  const timerFill = mode === "click" ? barFill : null;
+  if (gaugeFill) gaugeFill.style.width = `${gauge}%`;
 
   // Take focus away from the chat box etc., so Space doesn't type a space.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -122,8 +122,8 @@ export function showPrompt(event, options) {
     // Countdown number, time bar, and urgency colours
     const left = Math.max(0, durationMs - elapsed);
     const fraction = left / durationMs;
-    timerFill.style.transform = `scaleX(${fraction})`;
-    countdown.textContent = (left / 1000).toFixed(1);
+    if (timerFill) timerFill.style.width = `${fraction * 100}%`;
+    countdown.textContent = formatTime(left);
     root.classList.toggle("ate-warn", fraction <= 0.5 && fraction > 0.25);
     root.classList.toggle("ate-critical", fraction <= 0.25);
 
@@ -153,7 +153,7 @@ export function showPrompt(event, options) {
     cancelAnimationFrame(frame);
     root.classList.remove("ate-warn", "ate-critical");
     root.classList.add(success ? "ate-success" : "ate-fail");
-    countdown.textContent = success ? "Success" : "Failed";
+    instruction.textContent = success ? "Success!" : "Failed...";
     pressButton.disabled = true;
     // Leave the result up for a moment, then fade out.
     setTimeout(() => closePrompt(root), 1400);
@@ -225,9 +225,20 @@ export function closePrompt(root = null) {
   setTimeout(() => current.root.remove(), 300);
 }
 
+// 8110 ms -> "08.11"
+function formatTime(ms) {
+  return (Math.max(0, ms) / 1000).toFixed(2).padStart(5, "0");
+}
+
+function instructionText(mode, goal, holdMode) {
+  if (mode === "click") return "Press Space or the button!";
+  if (holdMode) return goal === "fill" ? "Hold Space to break free!" : "Hold Space to push back!";
+  return goal === "fill" ? "Tap Space rapidly to break free!" : "Tap Space rapidly to push back!";
+}
+
 function defaultPrompt(mode, goal) {
-  if (mode === "click") return "React!";
-  return goal === "fill" ? "Break free!" : "Resist!";
+  if (mode === "click") return "Evade";
+  return goal === "fill" ? "Break Free" : "Clash";
 }
 
 function make(tag, props = {}, children = []) {
